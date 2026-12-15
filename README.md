@@ -1,0 +1,2 @@
+# EclipticStarSign-Assistant
+イクリプティックスターサイン対戦補助Webアプリ
