@@ -1,0 +1,17 @@
+// SPEC-03,05,06,07 snapshot 2026-12-16. SPEC-07 is provisional.
+export const signs=['おひつじ座','おうし座','ふたご座','かに座','しし座','おとめ座','てんびん座','さそり座','いて座','やぎ座','みずがめ座','うお座'];
+export const D=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]], arrows=['↑','↗','→','↘','↓','↙','←','↖'];
+export const defaults={size:8,x:3,y:3,facing:0,offset:0,distance:1,left:1,right:1,cards:[]};
+export function parameters(cards){if(cards.length>3||new Set(cards).size!==cards.length||cards.some(c=>!Number.isInteger(c)||c<0||c>11))throw Error('星座選択が無効');const n=cards.length,k=4-n,h=i=>cards.includes(i);return {strength:['なし','強','中','弱'][n],max:1+(h(8)?k:0),offsets:h(10)?(n===1?[-3,-2,-1,0,1,2,3,4]:n===2?[-2,-1,0,1,2]:[-1,0,1]):[0],move:1+(h(1)?k:0),knock:h(0)?k:0,base:h(2)?2*k:6,expand:h(3)?k:0,bonus:h(11)?k:0,mult:h(4)?1+k:1,heal:h(5)?k:0,absorb:h(6)?2*k:0,poison:h(7)?2*k:0,bind:h(9)?2*k:0,regen:h(5)&&h(7),defer:h(5)&&h(9)};}
+const key=(x,y)=>`${x},${y}`; const mod=d=>(d+8)%8;
+export function calculate(s){const p=parameters(s.cards),inside=(x,y)=>x>=0&&y>=0&&x<s.size&&y<s.size,valid=(x,y)=>inside(x,y)&&(x!==s.x||y!==s.y),at=(d,r)=>({x:s.x+D[d][0]*r,y:s.y+D[d][1]*r,d}); const allowed=[],basic=new Map(),main=new Map(),extra=new Map(); const add=(map,c)=>{if(!valid(c.x,c.y))return;const k=key(c.x,c.y),old=map.get(k);map.set(k,{...c,d:old&&old.d!==c.d?null:c.d});};
+if(!inside(s.x,s.y)||![s.x,s.y,s.size,s.facing,s.offset,s.distance,s.left,s.right].every(Number.isInteger)||s.facing<0||s.facing>7)throw Error('入力が無効');
+for(const o of p.offsets)for(let r=1;r<=p.max;r++){const c=at(mod(s.facing+o),r);if(valid(c.x,c.y))allowed.push(c);}
+const d=mod(s.facing+s.offset),target=at(d,s.distance);const fail=message=>({p,allowed,basic:[],main:[],extra:[],final:[],message});
+if(!p.offsets.includes(s.offset)||s.distance<1||s.distance>p.max||!valid(target.x,target.y))return fail('最初の攻撃指定が無効');
+if(s.cards.includes(2)){for(const [side,r] of [[-2,s.left],[2,s.right]]){const sd=mod(d+side);const near=at(sd,1);if(!valid(near.x,near.y))continue;const c=at(sd,r);if(r<1||r>p.max||!valid(c.x,c.y))return fail('左右の攻撃距離が無効');add(basic,c);}}else add(basic,target);
+if(!basic.size)return fail('有効な基本攻撃マスなし');
+for(const c of basic.values()){add(main,c);const [dx,dy]=D[mod(c.d+2)];for(let i=-p.expand;i<=p.expand;i++)add(main,{x:c.x+dx*i,y:c.y+dy*i,d:c.d});}
+if(p.bonus)for(const c of main.values()){const r=p.bonus===3?2:1;for(let dx=-r;dx<=r;dx++)for(let dy=-r;dy<=r;dy++){if(p.bonus===1&&Math.abs(dx)+Math.abs(dy)>1)continue;const x=c.x+dx,y=c.y+dy;if(!main.has(key(x,y)))add(extra,{x,y,d:c.d});}}
+const final=[...Array.from(main.values(),c=>({...c,kind:'main',power:p.base*p.mult})),...Array.from(extra.values(),c=>({...c,kind:'extra',power:p.bonus*p.mult}))].map(c=>({...c,damage:p.heal?0:c.power,heal:p.heal*c.power}));return {p,allowed,basic:[...basic.values()],main:[...main.values()],extra:[...extra.values()],final,target};}
+export function combinations(){const out=[[]];function walk(a,start){if(a.length===3)return;for(let i=start;i<12;i++){const b=[...a,i];out.push(b);walk(b,i+1);}}walk([],0);return out;}
