@@ -6,9 +6,9 @@ assert.equal(c([3,4,11],{overrides:{4:2}}).final[0].power,18);
 assert.equal(c([10,2],{overrides:{10:3}}).p.offsets.length,8);
 assert.deepEqual(effectsFromAttack(c([5,7,9],{overrides:{7:2,9:3}}).p),[{kind:'regen',remaining:4},{kind:'defer',remaining:6}]);
 let state={hp:5,maxHp:10,effects:[{kind:'poison',remaining:3},{kind:'regen',remaining:2},{kind:'bind',remaining:2},{kind:'defer',remaining:1},{kind:'defer',remaining:2}]};
-state=tickEffects(state);assert.equal(state.hp,6);assert.equal(state.effects[0].remaining,3);assert.equal(state.bound,false);
-state.effects.push({kind:'poison',remaining:2});state=tickEffects(state);assert.equal(state.hp,7);assert.equal(state.bound,true);assert.equal(state.effects.find(e=>e.kind==='poison').remaining,3);
-state=tickEffects(state);assert.equal(state.hp,5);assert.equal(state.damage,2);
+state=tickEffects(state);assert.equal(state.hp,5);assert.equal(state.heal,0);assert.equal(state.effects.find(e=>e.kind==='regen').remaining,2);assert.equal(state.effects[0].remaining,3);assert.equal(state.bound,false);
+state.effects.push({kind:'poison',remaining:2});state=tickEffects(state);assert.equal(state.hp,5);assert.equal(state.effects.find(e=>e.kind==='regen').remaining,2);assert.equal(state.bound,true);assert.equal(state.effects.find(e=>e.kind==='poison').remaining,3);
+state=tickEffects(state);assert.equal(state.hp,4);assert.equal(state.damage,2);assert.equal(state.heal,1);
 assert.equal(tickEffects({hp:1,maxHp:10,effects:[{kind:'poison',remaining:1},{kind:'regen',remaining:1}]}).hp,1);
 assert.equal(tickEffects({hp:1,maxHp:10,effects:[{kind:'poison',remaining:1}]}).destroyed,true);
 
@@ -20,3 +20,8 @@ assert.deepEqual(boostOverrides([2,3,11],11),{11:2});
 assert.deepEqual(boostOverrides([2,3],11),{});
 assert.deepEqual(boostOverrides([2,3],null),{});
 assert.equal(c([2,3,11],{overrides:boostOverrides([2,3,11],2)}).p.base,4);
+
+// Newly applied regeneration is also stopped; expiry does not trigger retroactive healing.
+let postponed={hp:5,maxHp:36,effects:[{kind:'defer',remaining:1},{kind:'regen',remaining:2}]};
+postponed=tickEffects(postponed);assert.equal(postponed.hp,5);assert.equal(postponed.effects[0].remaining,2);assert.equal(postponed.deferred,false);
+postponed=tickEffects(postponed);assert.equal(postponed.hp,6);assert.equal(postponed.effects[0].remaining,1);

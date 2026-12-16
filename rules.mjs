@@ -1,4 +1,4 @@
-// SPEC-03,05,06,07 snapshot 2026-12-16. SPEC-07 is provisional.
+// SPEC-03,05,06,07 snapshot 2026-12-16. Specification baseline: 48d8999.
 export const signs=['おひつじ座','おうし座','ふたご座','かに座','しし座','おとめ座','てんびん座','さそり座','いて座','やぎ座','みずがめ座','うお座'];
 export const D=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]], arrows=['↑','↗','→','↘','↓','↙','←','↖'];
 export const defaults={size:8,x:3,y:3,facing:0,offset:0,distance:1,left:1,right:1,cards:[]};
