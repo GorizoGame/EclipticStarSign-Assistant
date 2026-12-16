@@ -11,3 +11,12 @@ state.effects.push({kind:'poison',remaining:2});state=tickEffects(state);assert.
 state=tickEffects(state);assert.equal(state.hp,5);assert.equal(state.damage,2);
 assert.equal(tickEffects({hp:1,maxHp:10,effects:[{kind:'poison',remaining:1},{kind:'regen',remaining:1}]}).hp,1);
 assert.equal(tickEffects({hp:1,maxHp:10,effects:[{kind:'poison',remaining:1}]}).destroyed,true);
+
+import {boostOverrides} from './boost.mjs';
+assert.deepEqual(boostOverrides([],2),{});
+assert.deepEqual(boostOverrides([2],2),{});
+assert.deepEqual(boostOverrides([2,3],2),{2:3});
+assert.deepEqual(boostOverrides([2,3,11],11),{11:2});
+assert.deepEqual(boostOverrides([2,3],11),{});
+assert.deepEqual(boostOverrides([2,3],null),{});
+assert.equal(c([2,3,11],{overrides:boostOverrides([2,3,11],2)}).p.base,4);
