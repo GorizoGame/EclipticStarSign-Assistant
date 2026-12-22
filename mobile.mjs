@@ -1,35 +1,44 @@
-// Mobile presentation only; game state remains in ui.mjs.
+// Mobile presentation only; preserve all calculation state and desktop layout.
 const $=id=>document.getElementById(id);
 const media=matchMedia('(max-width:760px)');
 const sections=[...document.querySelectorAll('.workspace section')];
-const names=['星座カード','星座強化','攻撃条件','攻撃範囲','一括検証','継続効果'];
-const select=$('mobile-page');
-names.forEach((name,i)=>select.add(new Option(name,i)));
-let page=0,cardPage=0;
-function cards(){
- const buttons=[...$('cards').children];
- const count=innerHeight<340?4:6;
- const total=Math.max(1,Math.ceil(buttons.length/count));
- cardPage=Math.min(cardPage,total-1);
- buttons.forEach((b,i)=>b.hidden=media.matches&&(i<cardPage*count||i>=(cardPage+1)*count));
- $('card-count').textContent=(cardPage+1)+' / '+total;
- $('card-prev').disabled=cardPage===0;
- $('card-next').disabled=cardPage>=total-1;
-}
+const nav=$('mobile-page');
+['星座選択','結果盤面'].forEach((name,i)=>nav.add(new Option(name,i)));
+let page=0;
+const panels=[sections[1],sections[2],sections[4],sections[5]];
+const labels=['星座強化','攻撃条件','一括検証','継続効果'];
+const dialogs=panels.map((section,i)=>{
+ const anchor=document.createComment('desktop section');
+ section.before(anchor);
+ const dialog=document.createElement('dialog');
+ dialog.className='mobile-dialog';
+ const close=document.createElement('button');
+ close.textContent='閉じる';close.onclick=()=>dialog.close();
+ dialog.append(close);document.body.append(dialog);
+ return {section,anchor,dialog};
+});
+const actions=document.createElement('div');actions.id='mobile-actions';
+const buttons=labels.map((label,i)=>{
+ const b=document.createElement('button');b.textContent=label;
+ b.onclick=()=>dialogs[i].dialog.showModal();actions.append(b);return b;
+});
+$('mobile-nav').after(actions);
 function show(){
- sections.forEach((s,i)=>s.hidden=media.matches&&i!==page);
- select.value=page;
+ const mobile=media.matches;
+ dialogs.forEach(({section,anchor,dialog})=>{
+  if(mobile){if(section.parentNode!==dialog)dialog.append(section);}
+  else{if(dialog.open)dialog.close();anchor.after(section);}
+ });
+ sections[0].hidden=mobile&&page!==0;
+ sections[3].hidden=mobile&&page!==1;
+ buttons.forEach((b,i)=>b.hidden=mobile&&(page===0?i!==0:i===0));
+ nav.value=page;
  $('mobile-prev').disabled=page===0;
- $('mobile-next').disabled=page===names.length-1;
- if(media.matches&&$('boards').dataset.view==='all')document.querySelector('[data-view="final"]').click();
- cards();
+ $('mobile-next').disabled=page===1;
+ if(mobile&&$('boards').dataset.view==='all')document.querySelector('[data-view="final"]').click();
 }
-select.onchange=()=>{page=Number(select.value);show();};
-$('mobile-prev').onclick=()=>{page=Math.max(0,page-1);show();};
-$('mobile-next').onclick=()=>{page=Math.min(names.length-1,page+1);show();};
-$('card-prev').onclick=()=>{cardPage--;cards();};
-$('card-next').onclick=()=>{cardPage++;cards();};
-new MutationObserver(cards).observe($('cards'),{childList:true});
+nav.onchange=()=>{page=Number(nav.value);show();};
+$('mobile-prev').onclick=()=>{page=0;show();};
+$('mobile-next').onclick=()=>{page=1;show();};
 media.addEventListener('change',show);
-addEventListener('resize',show);
 show();
